@@ -6,6 +6,8 @@ DEST="${DEST:-/srv/media/manga/library}"
 LOG="${LOG:-/srv/media/manga/zip2cbz.log}"
 KAVITA_URL="${KAVITA_URL:-http://127.0.0.1:5001}"
 KOMGA_URL="${KOMGA_URL:-http://127.0.0.1:25600}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+NORMALIZER="${MANGA_CBZ_NORMALIZER:-$SCRIPT_DIR/manga-cbz-normalize.sh}"
 
 mkdir -p "$WATCH" "$DEST"
 
@@ -220,6 +222,33 @@ print(best_path, end="")
 PYEOF
 }
 
+# Canonicalize only an unambiguous bare-number sequence:
+#   Series.cbz + Series 02.cbz -> Series c001.cbz + Series c002.cbz
+# Textual suffixes such as after, 続, 前編 and 後編 are intentionally untouched.
+canonicalize_numeric_sequence() {
+  local dir="$1" series first file stem tail number target
+  local -a sources=() targets=()
+  series="$(basename "$dir")"
+  first="$dir/$series.cbz"
+  [ -f "$first" ] || return 0
+  while IFS= read -r -d '' file; do
+    [ "$file" = "$first" ] && continue
+    stem="$(basename "$file" .cbz)"
+    case "$stem" in "$series "*) tail="${stem#"$series "}" ;; *) continue ;; esac
+    [[ "$tail" =~ ^[0-9]+$ ]] || continue
+    number=$((10#$tail)); [ "$number" -gt 1 ] || continue
+    printf -v target '%s/%s c%03d.cbz' "$dir" "$series" "$number"
+    sources+=("$file"); targets+=("$target")
+  done < <(find "$dir" -maxdepth 1 -type f -iname '*.cbz' -print0)
+  [ "${#sources[@]}" -gt 0 ] || return 0
+  target="$dir/$series c001.cbz"
+  [ ! -e "$target" ] || return 1
+  for file in "${targets[@]}"; do [ ! -e "$file" ] || return 1; done
+  mv "$first" "$target"
+  for number in "${!sources[@]}"; do mv "${sources[$number]}" "${targets[$number]}"; done
+  log_message "canonicalized numeric sequence: $dir"
+}
+
 if [ "${1:-}" = "--find-series" ]; then
   [ "$#" -eq 2 ] || { echo "usage: $0 --find-series TITLE" >&2; exit 2; }
   find_series_dir "$2"
@@ -227,8 +256,15 @@ if [ "${1:-}" = "--find-series" ]; then
   exit 0
 fi
 
+if [ "${1:-}" = "--canonicalize-series" ]; then
+  [ "$#" -eq 2 ] || { echo "usage: $0 --canonicalize-series DIR" >&2; exit 2; }
+  canonicalize_numeric_sequence "$2"
+  exit 0
+fi
+
 convert_one() {
   local file="$1"
+
   [ -f "$file" ] || return 0
 
   local ext
@@ -239,6 +275,11 @@ convert_one() {
   esac
 
   wait_until_stable "$file" || return 1
+
+  if ! unzip -tq "$file" >/dev/null 2>&1; then
+    log_message "rejected invalid archive: $file"
+    return 1
+  fi
 
   local title cbz_name target_dir out
   title="$(basename "$file")"
@@ -262,11 +303,25 @@ convert_one() {
 
   mv "$file" "$out"
   log_message "moved: $file -> $out"
+  if ! canonicalize_numeric_sequence "$target_dir"; then
+    log_message "numeric sequence canonicalization skipped due to collision: $target_dir"
+  fi
+  if [ -x "$NORMALIZER" ]; then
+    local series_file
+    while IFS= read -r -d '' series_file; do
+      if ! "$NORMALIZER" --normalize "$series_file" >> "$LOG" 2>&1; then
+        log_message "metadata normalization failed: $series_file"
+        return 1
+      fi
+    done < <(find "$target_dir" -maxdepth 1 -type f -iname '*.cbz' -print0)
+  else
+    log_message "metadata normalization skipped: $NORMALIZER is not executable"
+  fi
   scan_libraries
 }
 
 export -f wait_until_stable log_message scan_libraries find_series_dir convert_one
-export DEST LOG KAVITA_URL KOMGA_URL KAVITA_API_KEY KOMGA_API_KEY
+export DEST LOG KAVITA_URL KOMGA_URL KAVITA_API_KEY KOMGA_API_KEY NORMALIZER
 
 find "$WATCH" -maxdepth 1 -type f \( -iname '*.zip' -o -iname '*.cbz' \) -print0 | while IFS= read -r -d '' f; do
   convert_one "$f"
