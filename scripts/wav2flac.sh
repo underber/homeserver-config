@@ -1,10 +1,11 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-WATCH="/srv/incoming/music"
-DEST="/srv/media/music/classify"
-BEET_LOG="$HOME/.config/beets/import.log"
+WATCH="${WATCH:-/srv/incoming/music}"
+DEST="${DEST:-/srv/media/music/classify}"
+DOUJIN="${DOUJIN:-/srv/media/music/doujin}"
 
-mkdir -p "$WATCH" "$DEST"
+mkdir -p "$WATCH" "$DEST" "$DOUJIN"
 
 wait_until_stable() {
     local file="$1"
@@ -28,7 +29,12 @@ process_all() {
     find "$WATCH" -type f -print0 | while IFS= read -r -d '' FILE
     do
         REL_PATH="${FILE#$WATCH/}"
-        OUT_DIR="$DEST/$(dirname "$REL_PATH")"
+        REL_DIR="$(dirname "$REL_PATH")"
+        if [ "$REL_DIR" = "." ]; then
+            OUT_DIR="$DEST"
+        else
+            OUT_DIR="$DOUJIN/$REL_DIR"
+        fi
         mkdir -p "$OUT_DIR"
 
         BASENAME="$(basename "$FILE")"
@@ -75,17 +81,14 @@ process_all() {
     return 0
 }
 
-run_beets() {
-    beet import /srv/media/music/library >/dev/null 2>>"$BEET_LOG"
-}
-
 main_cycle() {
     process_all
-    run_beets
 }
 
 # 起動時に一度全部処理
 main_cycle
+
+[[ "${WAV2FLAC_ONESHOT:-0}" == 1 ]] && exit 0
 
 # 完成したファイルだけ監視
 inotifywait -m -r -e moved_to -e close_write "$WATCH" | while read -r path action file

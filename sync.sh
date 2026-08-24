@@ -82,7 +82,8 @@ echo "==> Syncing selected systemd system units"
 if [[ -d /etc/systemd/system ]]; then
     mkdir -p "$REPO/systemd/system"
     units=(AdGuardHome.service manga-by-date.service manga-zip2cbz.service
-           media-sort.service music-classify.service start-api.service
+           media-sort.service music-classify.service media-library-watch.service
+           media-library-refresh.service start-api.service
            wav2flac.service homeserver-backup.service homeserver-backup.timer
            chatgpt-archive.service chatgpt-archive.timer
            homeserver-healthcheck.service homeserver-healthcheck.timer

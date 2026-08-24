@@ -1,5 +1,5 @@
 [Unit]
-Description=Refresh Jellyfin, Komga and Kavita libraries
+Description=Refresh Jellyfin and Kavita libraries (Komga optional)
 Requires=docker.service
 After=docker.service
 ConditionPathIsMountPoint=/srv/media

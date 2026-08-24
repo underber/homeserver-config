@@ -5,8 +5,8 @@ STATE_DIR=/var/lib/homeserver-healthcheck
 STATE_FILE="$STATE_DIR/state"
 NEXTCLOUD_CONTAINER=${NEXTCLOUD_CONTAINER:-nextcloud-app-1}
 NEXTCLOUD_USER=${NEXTCLOUD_USER:-volkh}
-SERVICES=(nextcloud-app-1 nextcloud-db-1 jellyfin vaultwarden syncthing portainer)
-SYSTEM_SERVICES=(AdGuardHome.service caddy.service tailscaled.service)
+SERVICES=(nextcloud-app-1 nextcloud-db-1 jellyfin navidrome komga kavita vaultwarden syncthing portainer)
+SYSTEM_SERVICES=(AdGuardHome.service caddy.service tailscaled.service media-sort.service wav2flac.service music-classify.service media-library-watch.service manga-zip2cbz.service)
 
 install -d -m 0750 "$STATE_DIR"
 problems=()

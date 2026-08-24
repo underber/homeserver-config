@@ -31,7 +31,9 @@ def latest_export():
     return max(candidates,key=lambda p:p.stat().st_mtime) if candidates else None
 def main():
     src=latest_export()
-    if not src: raise SystemExit('ChatGPT export ZIP not found')
+    if not src:
+        print('ChatGPT export ZIP not found; keeping the current index')
+        return
     DEST.mkdir(parents=True,exist_ok=True); marker=DEST/'source.json'
     sig={'path':str(src),'size':src.stat().st_size,'mtime_ns':src.stat().st_mtime_ns}
     if marker.exists() and DB.exists() and json.loads(marker.read_text())==sig: return
