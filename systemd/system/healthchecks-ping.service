@@ -1,0 +1,7 @@
+[Unit]
+Description=Ping external dead-man switch (healthchecks.io)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/scripts/healthchecks-ping.sh

@@ -5,7 +5,6 @@ BindsTo=home-volkh-srv-media.mount
 
 [Service]
 Type=simple
-EnvironmentFile=-/etc/manga-library-scan.env
 ExecStart=/srv/scripts/manga-zip2cbz.sh
 Restart=always
 RestartSec=3

@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV 家計簿カレンダー作成</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --green: #15803d;
+      --red: #b91c1c;
+      --sun-bg: #fef2f2;
+      --sat-bg: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #1e293b;
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header .sub { font-size: 0.85rem; color: #cbd5e1; }
+    main {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .between { justify-content: space-between; }
+    .dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 24px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    button.primary, .btn.primary { background: var(--primary); color: #fff; }
+    button.primary:hover, .btn.primary:hover { background: var(--primary-hover); }
+    button.success, .btn.success { background: #16a34a; color: #fff; }
+    button.success:hover, .btn.success:hover { background: #15803d; }
+    button.danger { background: #fee2e2; color: var(--red); border-color: #fecaca; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    input, select {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+    .field label { color: var(--muted); font-weight: 600; }
+    .status-msg {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status-msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .status-msg.err { display: block; background: #fee2e2; color: #991b1b; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: #f8fafc;
+    }
+    .stat .label { font-size: 0.8rem; color: var(--muted); }
+    .stat .val { font-size: 1.2rem; font-weight: 700; margin-top: 2px; }
+    .val.in { color: var(--green); }
+    .val.out { color: var(--red); }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .cal-hdr {
+      background: #334155;
+      color: #fff;
+      text-align: center;
+      padding: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .cal-cell {
+      min-height: 98px;
+      padding: 6px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.78rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cal-cell:hover { background: #f8fafc; }
+    .cal-cell.outside { background: #f1f5f9; color: #94a3b8; cursor: default; }
+    .cal-cell.sun .cal-day { color: var(--red); }
+    .cal-cell.sat .cal-day { color: #1d4ed8; }
+    .cal-cell.selected { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .cal-day { font-weight: 700; font-size: 0.85rem; }
+    .cal-in { color: var(--green); font-weight: 700; text-align: right; }
+    .cal-out { color: var(--red); font-weight: 700; text-align: right; }
+    .cal-items { color: #475569; margin-top: 2px; overflow: hidden; }
+    .cal-items div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f8fafc; color: #475569; font-weight: 700; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .table-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+    .mapping-box {
+      margin-top: 14px;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: none;
+    }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 8px 12px;
+      color: var(--muted);
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    @media (max-width: 720px) {
+      .cal-cell { min-height: 74px; padding: 4px; font-size: 0.7rem; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CSV 家計簿カレンダー</h1>
+    <div class="sub">銀行・クレジットカードの明細CSVを取り込み、月間カレンダーExcel (.xlsx) を作成</div>
+  </div>
+  <div class="row">
+    <a class="btn" href="/api/sample-csv">サンプルCSVを試す</a>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Gmailから取引候補を取り込む</h2>
+    <p style="color:var(--muted);margin-top:0;">ドコモデビット通知と対応する購入メールを読み取り、候補を確認してから登録します。メール本文は保存しません。OAuthクライアント情報と接続トークンは家計簿のdataフォルダーに保存します。Gmail接続には受信箱全体への読み取り権限が必要です。</p>
+    <div class="row">
+      <div class="field" style="min-width:min(100%,560px);">
+        <label for="gmailQuery">Gmail検索条件</label>
+        <input id="gmailQuery" type="text" value='from:post_master@netbk.co.jp subject:"ご利用のお知らせ" OR from:googleplay-noreply@google.com subject:"ご注文明細" OR from:noreply@nsp.mdj.jp subject:"ご注文ありがとうございます" newer_than:90d' style="width:100%;" />
+      </div>
+      <button id="gmailSyncBtn" class="primary" type="button" disabled>メールを確認</button>
+      <button id="gmailConnectBtn" type="button" style="display:none;">Googleアカウントに接続</button>
+    </div>
+    <details style="margin-top:12px;">
+      <summary>初回接続の設定</summary>
+      <ol>
+        <li>Google CloudでGmail APIを有効にし、OAuthクライアントID（ウェブアプリ）を作成します。</li>
+        <li>承認済みリダイレクトURIに <code id="gmailRedirectUri">読み込み中</code> を登録します。</li>
+        <li>OAuth同意画面を個人利用モードにし、自分のGoogleアカウントだけで許可します。</li>
+        <li>取得したクライアントJSONを下から設定し、「Googleアカウントに接続」を押します。権限はGmail読み取り専用です。</li>
+      </ol>
+      <p style="font-size:.85rem;color:var(--muted);">接続後はGoogleアカウントのセキュリティ設定からいつでもアクセスを取り消せます。</p>
+      <div class="row">
+        <input type="file" id="gmailClientFile" accept=".json,application/json" />
+        <button id="gmailSaveClientBtn" type="button">OAuthクライアントJSONを設定</button>
+      </div>
+      <div class="status-msg" id="gmailStatus"></div>
+    </details>
+    <div class="status-msg" id="gmailSyncStatus"></div>
+    <div class="table-wrap" style="margin-top:12px;">
+      <table>
+        <thead><tr><th>日付</th><th>内容</th><th>取込元</th><th>金額（円）</th><th>カテゴリ</th><th>操作</th></tr></thead>
+        <tbody id="gmailCandidateBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. CSV Upload -->
+  <section class="card">
+    <h2>2. 明細CSVを取り込む</h2>
+    <div class="dropzone" id="dropzone">
+      <strong>ここに銀行・クレカのCSVファイルをドロップ</strong> または クリックして選択（複数ファイル可・Shift-JIS / UTF-8自動対応）
+      <input type="file" id="csvInput" accept=".csv,.tsv,.txt" multiple style="display:none" />
+    </div>
+
+    <div class="row" style="margin-top: 14px;">
+      <div class="field">
+        <label for="accountName">口座・カード名（任意）</label>
+        <input type="text" id="accountName" placeholder="例: 楽天カード / 三井住友銀行" />
+      </div>
+      <div class="field">
+        <label for="dedupCheck">重複チェック</label>
+        <label style="display:flex;align-items:center;gap:6px;padding:7px 0;font-weight:normal;color:var(--text);">
+          <input type="checkbox" id="dedupCheck" checked /> 同じ明細の再取込をスキップ
+        </label>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:flex-end;">
+        <button id="toggleMappingBtn" type="button" disabled>列マッピング調整</button>
+        <button id="importBtn" class="primary" type="button" disabled>CSVを取り込む</button>
+      </div>
+    </div>
+
+    <div class="mapping-box" id="mappingBox">
+      <div class="row" style="margin-bottom:10px;">
+        <strong id="inspectMeta">自動検出結果</strong>
+      </div>
+      <div class="row">
+        <div class="field"><label>ヘッダ行(0〜)</label><input type="number" id="mHeaderRow" min="0" style="width:80px" /></div>
+        <div class="field"><label>日付列</label><select id="mDateCol"></select></div>
+        <div class="field"><label>内容・店名列</label><select id="mDescCol"></select></div>
+        <div class="field">
+          <label>金額の扱い</label>
+          <select id="mSignMode">
+            <option value="expense_positive">単一金額列：プラスを支出（クレカ明細向け）</option>
+            <option value="income_positive">単一金額列：プラスを収入・マイナスを支出</option>
+            <option value="separate">出金列・入金列が分かれている（銀行向け）</option>
+            <option value="type_column">区分列（入金/出金）で判定</option>
+          </select>
+        </div>
+        <div class="field"><label>金額列</label><select id="mAmountCol"></select></div>
+        <div class="field"><label>出金列</label><select id="mOutflowCol"></select></div>
+        <div class="field"><label>入金列</label><select id="mInflowCol"></select></div>
+        <div class="field"><label>区分列</label><select id="mTypeCol"></select></div>
+        <div class="field"><label>メモ列</label><select id="mMemoCol"></select></div>
+      </div>
+      <div class="table-wrap" style="margin-top:10px;max-height:180px;">
+        <table id="previewTable"></table>
+      </div>
+    </div>
+
+    <div class="status-msg" id="uploadStatus"></div>
+  </section>
+
+  <!-- 3. Calendar & Excel Download -->
+  <section class="card">
+    <div class="row between">
+      <h2>3. 月間カレンダー ＆ Excel出力</h2>
+      <div class="row">
+        <select id="monthSelect"></select>
+        <select id="startWeekday">
+          <option value="6">日曜始まり</option>
+          <option value="0">月曜始まり</option>
+        </select>
+        <button id="downloadExcelBtn" class="success" type="button">Excel (.xlsx) をダウンロード</button>
+        <button id="downloadFireflyBtn" type="button" title="Firefly III Data Importer向けUTF-8 CSV">Firefly用CSV</button>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="stat"><div class="label">月間収入</div><div class="val in" id="sumIn">¥0</div></div>
+      <div class="stat"><div class="label">月間支出</div><div class="val out" id="sumOut">¥0</div></div>
+      <div class="stat"><div class="label">収支差額</div><div class="val" id="sumNet">¥0</div></div>
+      <div class="stat"><div class="label">取引件数</div><div class="val" id="sumCnt">0件</div></div>
+    </div>
+
+    <div class="cal-grid" id="calGrid"></div>
+  </section>
+
+  <!-- 3. Details / Batches / Rules -->
+  <section class="card">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="txTab">明細一覧 (<span id="txFilterLabel">全期間</span>)</button>
+      <button class="tab-btn" data-tab="batchTab">取込履歴</button>
+      <button class="tab-btn" data-tab="ruleTab">カテゴリ自動分類ルール</button>
+    </div>
+
+    <div class="tab-panel active" id="txTab">
+      <div class="row between" style="margin-bottom:8px;">
+        <span style="font-size:0.85rem;color:var(--muted);">カレンダーの日付をクリックするとその日の明細だけ絞り込めます。</span>
+        <button id="resetDayFilterBtn" type="button" style="display:none;">月の全明細を表示</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>日付</th><th>口座・カード</th><th>内容・摘要</th><th>カテゴリ</th><th class="num">収入</th><th class="num">支出</th><th>操作</th></tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="batchTab">
+      <div class="row between" style="margin-bottom:10px;">
+        <span style="font-size:0.85rem;color:var(--muted);">取り込んだCSV単位で削除できます。</span>
+        <button id="clearAllBtn" class="danger" type="button">全データを削除</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>取込日時</th><th>ファイル名</th><th>口座・カード</th><th class="num">取込</th><th class="num">重複スキップ</th><th>操作</th></tr>
+          </thead>
+          <tbody id="batchBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="ruleTab">
+      <div class="row" style="margin-bottom:12px;">
+        <input type="text" id="ruleKw" placeholder="キーワード（例: セブン）" />
+        <input type="text" id="ruleCat" placeholder="カテゴリ（例: 食費）" />
+        <button id="addRuleBtn" class="primary" type="button">ルール追加</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>キーワード</th><th>カテゴリ</th><th>操作</th></tr></thead>
+          <tbody id="ruleBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const CATEGORIES = [
+  "食費", "外食", "日用品・買い物", "交通費", "水道・光熱費", "通信費",
+  "住居費", "医療", "サブスク・娯楽", "給与・収入", "収入・その他", "その他"
+];
+
+let selectedFiles = [];
+let currentMonthData = null;
+let selectedDayFilter = null;
+
+const el = (id) => document.getElementById(id);
+const fmtYen = (n) => "¥" + Number(n || 0).toLocaleString("ja-JP");
+
+function showStatus(msg, ok = true) {
+  const box = el("uploadStatus");
+  box.textContent = msg;
+  box.className = "status-msg " + (ok ? "ok" : "err");
+}
+
+function populateColSelect(selectEl, headers, selectedVal) {
+  selectEl.innerHTML = '<option value="none">(指定なし)</option>';
+  headers.forEach((h, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = `[${i}] ${h || "(無題)"}`;
+    if (selectedVal === i) opt.selected = true;
+    selectEl.appendChild(opt);
+  });
+}
+
+async function handleFilesSelected(files) {
+  selectedFiles = Array.from(files || []);
+  el("importBtn").disabled = selectedFiles.length === 0;
+  el("toggleMappingBtn").disabled = selectedFiles.length !== 1;
+  el("mappingBox").style.display = "none";
+  if (selectedFiles.length === 1) {
+    const fd = new FormData();
+    fd.append("file", selectedFiles[0]);
+    const res = await fetch("/api/csv/inspect", { method: "POST", body: fd });
+    if (res.ok) {
+      const info = await res.json();
+      el("inspectMeta").textContent =
+        `検出: ${info.encoding} / 全${info.total_data_rows}行 / ヘッダ行=${info.header_row}`;
+      el("mHeaderRow").value = info.header_row;
+      el("mSignMode").value = info.mapping.sign_mode || "expense_positive";
+      populateColSelect(el("mDateCol"), info.headers, info.mapping.date_col);
+      populateColSelect(el("mDescCol"), info.headers, info.mapping.desc_col);
+      populateColSelect(el("mAmountCol"), info.headers, info.mapping.amount_col);
+      populateColSelect(el("mOutflowCol"), info.headers, info.mapping.outflow_col);
+      populateColSelect(el("mInflowCol"), info.headers, info.mapping.inflow_col);
+      populateColSelect(el("mTypeCol"), info.headers, info.mapping.type_col);
+      populateColSelect(el("mMemoCol"), info.headers, info.mapping.memo_col);
+
+      const tbl = el("previewTable");
+      tbl.innerHTML =
+        "<thead><tr>" +
+        info.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("") +
+        "</tr></thead><tbody>" +
+        info.preview_rows
+          .map((r) => "<tr>" + r.map((c) => `<td>${escapeHtml(c)}</td>`).join("") + "</tr>")
+          .join("") +
+        "</tbody>";
+      showStatus(`「${selectedFiles[0].name}」を解析しました（${info.total_data_rows}行）。そのまま「CSVを取り込む」を押せます。`, true);
+    }
+  } else if (selectedFiles.length > 1) {
+    showStatus(`${selectedFiles.length}個のCSVファイルを選択しました。「CSVを取り込む」を押してください。`, true);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+const dropzone = el("dropzone");
+const csvInput = el("csvInput");
+dropzone.addEventListener("click", () => csvInput.click());
+dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+dropzone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropzone.classList.remove("dragover");
+  handleFilesSelected(e.dataTransfer.files);
+});
+csvInput.addEventListener("change", (e) => handleFilesSelected(e.target.files));
+
+el("toggleMappingBtn").addEventListener("click", () => {
+  const box = el("mappingBox");
+  box.style.display = box.style.display === "block" ? "none" : "block";
+});
+
+el("importBtn").addEventListener("click", async () => {
+  if (!selectedFiles.length) return;
+  const fd = new FormData();
+  selectedFiles.forEach((f) => fd.append("files", f));
+  fd.append("account_name", el("accountName").value);
+  fd.append("deduplicate", el("dedupCheck").checked ? "true" : "false");
+  if (selectedFiles.length === 1 && el("mappingBox").style.display === "block") {
+    fd.append("header_row", el("mHeaderRow").value);
+    fd.append("date_col", el("mDateCol").value);
+    fd.append("desc_col", el("mDescCol").value);
+    fd.append("amount_col", el("mAmountCol").value);
+    fd.append("outflow_col", el("mOutflowCol").value);
+    fd.append("inflow_col", el("mInflowCol").value);
+    fd.append("type_col", el("mTypeCol").value);
+    fd.append("memo_col", el("mMemoCol").value);
+    fd.append("sign_mode", el("mSignMode").value);
+  }
+  el("importBtn").disabled = true;
+  try {
+    const res = await fetch("/api/csv/import", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) {
+      showStatus(data.error || "取込に失敗しました。", false);
+      return;
+    }
+    const inserted = data.results.reduce((a, r) => a + r.inserted_count, 0);
+    const skipped = data.results.reduce((a, r) => a + r.skipped_count, 0);
+    showStatus(`取込完了：新規 ${inserted}件 / 重複スキップ ${skipped}件`, true);
+    selectedFiles = [];
+    csvInput.value = "";
+    el("mappingBox").style.display = "none";
+    await loadMonths(data.affected_months?.[0]);
+    await loadBatches();
+  } finally {
+    el("importBtn").disabled = selectedFiles.length === 0;
+  }
+});
+
+async function loadMonths(preferredYm = null) {
+  const res = await fetch("/api/months");
+  const data = await res.json();
+  const sel = el("monthSelect");
+  sel.innerHTML = "";
+  const months = data.months || [];
+  if (!months.length) {
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const opt = document.createElement("option");
+    opt.value = ym;
+    opt.textContent = `${now.getFullYear()}年${now.getMonth() + 1}月 (0件)`;
+    sel.appendChild(opt);
+  } else {
+    months.forEach((m) => {
+      const [y, mo] = m.ym.split("-");
+      const opt = document.createElement("option");
+      opt.value = m.ym;
+      opt.textContent = `${y}年${Number(mo)}月 (${m.tx_count}件)`;
+      if (preferredYm && preferredYm === m.ym) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+  await loadSelectedMonth();
+}
+
+async function loadSelectedMonth() {
+  const ym = el("monthSelect").value;
+  if (!ym) return;
+  const [y, m] = ym.split("-").map(Number);
+  const res = await fetch(`/api/month/${y}/${m}`);
+  currentMonthData = await res.json();
+  selectedDayFilter = null;
+  renderMonth();
+}
+
+function renderMonth() {
+  if (!currentMonthData) return;
+  const { year, month, total_inflow, total_outflow, net, transactions } = currentMonthData;
+  el("sumIn").textContent = fmtYen(total_inflow);
+  el("sumOut").textContent = fmtYen(total_outflow);
+  el("sumNet").textContent = (net >= 0 ? "+" : "-") + fmtYen(Math.abs(net));
+  el("sumCnt").textContent = `${transactions.length}件`;
+
+  const startWd = Number(el("startWeekday").value);
+  const labels = startWd === 6 ? ["日", "月", "火", "水", "木", "金", "土"] : ["月", "火", "水", "木", "金", "土", "日"];
+  const grid = el("calGrid");
+  grid.innerHTML = labels.map((l) => `<div class="cal-hdr">${l}</div>`).join("");
+
+  const byDate = {};
+  transactions.forEach((t) => {
+    (byDate[t.tx_date] ||= []).push(t);
+  });
+
+  const first = new Date(year, month - 1, 1);
+  const offset = startWd === 6 ? first.getDay() : (first.getDay() + 6) % 7;
+  const startDate = new Date(year, month - 1, 1 - offset);
+  const lastDay = new Date(year, month, 0).getDate();
+  const totalCells = Math.ceil((offset + lastDay) / 7) * 7;
+
+  for (let i = 0; i < totalCells; i++) {
+    const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+    const inMonth = d.getMonth() + 1 === month && d.getFullYear() === year;
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const wd = d.getDay();
+    const cls = ["cal-cell"];
+    if (!inMonth) cls.push("outside");
+    else if (wd === 0) cls.push("sun");
+    else if (wd === 6) cls.push("sat");
+    if (selectedDayFilter === iso) cls.push("selected");
+
+    const cell = document.createElement("div");
+    cell.className = cls.join(" ");
+    let html = `<div class="cal-day">${inMonth ? d.getDate() : `${d.getMonth() + 1}/${d.getDate()}`}</div>`;
+
+    if (inMonth && byDate[iso]) {
+      const txs = byDate[iso];
+      const inSum = txs.reduce((s, t) => s + t.inflow, 0);
+      const outSum = txs.reduce((s, t) => s + t.outflow, 0);
+      if (inSum > 0) html += `<div class="cal-in">+${fmtYen(inSum)}</div>`;
+      if (outSum > 0) html += `<div class="cal-out">-${fmtYen(outSum)}</div>`;
+      const items = txs.slice(0, 2).map((t) => {
+        const amt = t.outflow || t.inflow;
+        return `<div>・${escapeHtml(t.description)} ${fmtYen(amt)}</div>`;
+      }).join("");
+      const extra = txs.length > 2 ? `<div>他 ${txs.length - 2}件</div>` : "";
+      html += `<div class="cal-items">${items}${extra}</div>`;
+    }
+    cell.innerHTML = html;
+    if (inMonth) {
+      cell.addEventListener("click", () => {
+        selectedDayFilter = selectedDayFilter === iso ? null : iso;
+        renderMonth();
+      });
+    }
+    grid.appendChild(cell);
+  }
+
+  renderTxTable();
+}
+
+function renderTxTable() {
+  if (!currentMonthData) return;
+  const txs = selectedDayFilter
+    ? currentMonthData.transactions.filter((t) => t.tx_date === selectedDayFilter)
+    : currentMonthData.transactions;
+  el("txFilterLabel").textContent = selectedDayFilter || `${currentMonthData.year}年${currentMonthData.month}月`;
+  el("resetDayFilterBtn").style.display = selectedDayFilter ? "inline-flex" : "none";
+
+  const tbody = el("txBody");
+  if (!txs.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);">該当する明細がありません</td></tr>';
+    return;
+  }
+  tbody.innerHTML = txs.map((t) => {
+    const opts = CATEGORIES.includes(t.category) ? CATEGORIES : [t.category, ...CATEGORIES];
+    const catSel = `<select data-txid="${t.id}" class="cat-sel">` +
+      opts.map((c) => `<option value="${escapeHtml(c)}" ${c === t.category ? "selected" : ""}>${escapeHtml(c)}</option>`).join("") +
+      `</select>`;
+    return `<tr>
+      <td>${t.tx_date}</td>
+      <td>${escapeHtml(t.account_name)}</td>
+      <td>${escapeHtml(t.description)}</td>
+      <td>${catSel}</td>
+      <td class="num" style="color:var(--green)">${t.inflow ? fmtYen(t.inflow) : ""}</td>
+      <td class="num" style="color:var(--red)">${t.outflow ? fmtYen(t.outflow) : ""}</td>
+      <td><button type="button" class="danger del-tx" data-txid="${t.id}" style="padding:4px 8px;font-size:0.78rem;">削除</button></td>
+    </tr>`;
+  }).join("");
+
+  tbody.querySelectorAll(".cat-sel").forEach((s) => {
+    s.addEventListener("change", async (e) => {
+      const id = e.target.dataset.txid;
+      await fetch(`/api/transactions/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category: e.target.value }),
+      });
+      await loadSelectedMonth();
+    });
+  });
+  tbody.querySelectorAll(".del-tx").forEach((b) => {
+    b.addEventListener("click", async (e) => {
+      await fetch(`/api/transactions/${e.target.dataset.txid}`, { method: "DELETE" });
+      await loadMonths(el("monthSelect").value);
+    });
+  });
+}
+
+async function loadBatches() {
+  const res = await fetch("/api/batches");
+  const data = await res.json();
+  const tbody = el("batchBody");
+  tbody.innerHTML = (data.batches || []).map((b) => `<tr>
+    <td>${b.id}</td>
+    <td>${b.uploaded_at}</td>
+    <td>${escapeHtml(b.filename)}</td>
+    <td>${escapeHtml(b.account_name)}</td>
+    <td class="num">${b.inserted_count}</td>
+    <td class="num">${b.skipped_count}</td>
+    <td><button type="button" class="danger del-batch" data-bid="${b.id}" style="padding:4px 8px;font-size:0.78rem;">削除</button></td>
+  </tr>`).join("");
+  tbody.querySelectorAll(".del-batch").forEach((b) => {
+    b.addEventListener("click", async (e) => {
+      await fetch(`/api/batches/${e.target.dataset.bid}`, { method: "DELETE" });
+      await loadMonths();
+      await loadBatches();
+    });
+  });
+}
+
+async function loadRules() {
+  const res = await fetch("/api/rules");
+  const data = await res.json();
+  el("ruleBody").innerHTML = (data.rules || []).map((r) => `<tr>
+    <td>${escapeHtml(r.keyword)}</td>
+    <td>${escapeHtml(r.category)}</td>
+    <td><button type="button" class="danger del-rule" data-rid="${r.id}" style="padding:4px 8px;font-size:0.78rem;">削除</button></td>
+  </tr>`).join("");
+  el("ruleBody").querySelectorAll(".del-rule").forEach((b) => {
+    b.addEventListener("click", async (e) => {
+      await fetch(`/api/rules/${e.target.dataset.rid}`, { method: "DELETE" });
+      await loadRules();
+    });
+  });
+}
+
+async function loadGmailStatus() {
+  const res = await fetch("/api/gmail/status");
+  const data = await res.json();
+  el("gmailRedirectUri").textContent = data.redirect_uri;
+  el("gmailConnectBtn").style.display = data.configured && !data.connected ? "inline-block" : "none";
+  el("gmailSyncBtn").disabled = !data.connected;
+  el("gmailStatus").textContent = data.connected
+    ? "Gmail接続済み（読み取り専用）"
+    : data.configured ? "OAuthクライアント設定済み。Googleアカウントに接続してください。"
+      : "Google CloudのOAuthクライアントJSONを設定してください。";
+  el("gmailStatus").className = "status-msg " + (data.connected ? "ok" : "");
+}
+
+async function loadMailCandidates() {
+  const res = await fetch("/api/gmail/candidates");
+  const data = await res.json();
+  el("gmailCandidateBody").innerHTML = (data.candidates || []).map((c) => `<tr>
+    <td><input type="date" class="mail-date" value="${escapeHtml(c.tx_date)}"></td>
+    <td><input type="text" class="mail-desc" value="${escapeHtml(c.description)}" style="min-width:190px;width:100%;"><div style="font-size:.75rem;color:var(--muted);">${escapeHtml(c.subject)}</div></td>
+    <td>${escapeHtml(c.account_name)}${c.possible_duplicate ? '<div style="color:var(--red);font-size:.75rem;">同日同額の明細あり</div>' : ""}</td>
+    <td><input type="number" min="0" step="1" class="mail-amount" value="${c.amount}" style="width:110px;"></td>
+    <td><input type="text" class="mail-category" value="${escapeHtml(c.category)}" style="width:110px;"></td>
+    <td><button type="button" class="success mail-import" data-id="${c.id}" style="padding:5px 8px;">登録</button> <button type="button" class="danger mail-dismiss" data-id="${c.id}" style="padding:5px 8px;">除外</button></td>
+  </tr>`).join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">確認待ちの候補はありません。</td></tr>';
+  el("gmailCandidateBody").querySelectorAll(".mail-import").forEach((btn) => btn.addEventListener("click", async () => {
+    const row = btn.closest("tr");
+    if (row.cells[2].textContent.includes("同日同額の明細あり") && !confirm("同じ日付・金額の明細がCSV等から登録済みの可能性があります。重複して登録しますか？")) return;
+    const response = await fetch(`/api/gmail/candidates/${btn.dataset.id}/import`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tx_date: row.querySelector(".mail-date").value,
+        description: row.querySelector(".mail-desc").value,
+        amount: row.querySelector(".mail-amount").value,
+        category: row.querySelector(".mail-category").value,
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      el("gmailSyncStatus").textContent = result.error || "登録に失敗しました。";
+      el("gmailSyncStatus").className = "status-msg err";
+      return;
+    }
+    await loadMailCandidates();
+    await loadMonths(result.affected_month);
+    await loadBatches();
+  }));
+  el("gmailCandidateBody").querySelectorAll(".mail-dismiss").forEach((btn) => btn.addEventListener("click", async () => {
+    await fetch(`/api/gmail/candidates/${btn.dataset.id}/dismiss`, { method: "POST" });
+    await loadMailCandidates();
+  }));
+}
+
+el("gmailSaveClientBtn").addEventListener("click", async () => {
+  const file = el("gmailClientFile").files[0];
+  if (!file) return;
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch("/api/gmail/client", { method: "POST", body: form });
+  const data = await res.json();
+  el("gmailStatus").textContent = data.error || "OAuthクライアントを設定しました。";
+  el("gmailStatus").className = "status-msg " + (res.ok ? "ok" : "err");
+  if (res.ok) await loadGmailStatus();
+});
+el("gmailConnectBtn").addEventListener("click", () => { window.location.href = "/api/gmail/connect"; });
+el("gmailSyncBtn").addEventListener("click", async () => {
+  el("gmailSyncBtn").disabled = true;
+  el("gmailSyncStatus").textContent = "Gmailを検索しています…";
+  el("gmailSyncStatus").className = "status-msg";
+  try {
+    const res = await fetch("/api/gmail/sync", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: el("gmailQuery").value }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "メール取込に失敗しました。");
+    el("gmailSyncStatus").textContent = `検索 ${data.searched} 通 / 解析 ${data.parsed} 通 / 新しい候補 ${data.new_candidates} 件。候補を確認してください。`;
+    el("gmailSyncStatus").className = "status-msg ok";
+    await loadMailCandidates();
+    await loadGmailStatus();
+  } catch (err) {
+    el("gmailSyncStatus").textContent = err.message;
+    el("gmailSyncStatus").className = "status-msg err";
+  } finally {
+    el("gmailSyncBtn").disabled = false;
+  }
+});
+
+el("monthSelect").addEventListener("change", loadSelectedMonth);
+el("startWeekday").addEventListener("change", renderMonth);
+el("resetDayFilterBtn").addEventListener("click", () => { selectedDayFilter = null; renderMonth(); });
+el("downloadExcelBtn").addEventListener("click", () => {
+  const ym = el("monthSelect").value;
+  if (!ym) return;
+  const [y, m] = ym.split("-");
+  const sw = el("startWeekday").value;
+  window.location.href = `/api/export/excel/${Number(y)}/${Number(m)}?start_weekday=${sw}`;
+});
+el("downloadFireflyBtn").addEventListener("click", () => {
+  const ym = el("monthSelect").value;
+  if (!ym) return;
+  const [y, m] = ym.split("-");
+  window.location.href = `/api/export/firefly-csv/${Number(y)}/${Number(m)}`;
+});
+el("clearAllBtn").addEventListener("click", async () => {
+  if (!confirm("取り込んだ明細データをすべて削除しますか？")) return;
+  await fetch("/api/clear", { method: "POST" });
+  await loadMonths();
+  await loadBatches();
+});
+el("addRuleBtn").addEventListener("click", async () => {
+  const keyword = el("ruleKw").value.trim();
+  const category = el("ruleCat").value.trim();
+  if (!keyword || !category) return;
+  await fetch("/api/rules", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ keyword, category }),
+  });
+  el("ruleKw").value = "";
+  el("ruleCat").value = "";
+  await loadRules();
+});
+
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    el(btn.dataset.tab).classList.add("active");
+  });
+});
+
+loadMonths();
+loadBatches();
+loadRules();
+loadGmailStatus();
+loadMailCandidates();
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 services:
   homepage:
+    mem_limit: 512m
+    cpus: 1.0
     image: ghcr.io/gethomepage/homepage@sha256:0b596092c0b55fe4c65379a428a3fe90bd192f10d1b07d189a34fe5fabe7eedb
     container_name: homepage
     restart: unless-stopped

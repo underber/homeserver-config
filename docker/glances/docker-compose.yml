@@ -1,5 +1,7 @@
 services:
   glances:
+    mem_limit: 256m
+    cpus: 1.0
     image: nicolargo/glances@sha256:1fbe838b461c3f71e25565290aa9ad75d2f0518fadd0b57eb46ef76adf14b8e4
     container_name: glances
     pid: host

@@ -1,7 +1,9 @@
 services:
   hbbs:
+    mem_limit: 128m
+    cpus: 0.5
     container_name: hbbs
-    image: rustdesk/rustdesk-server@sha256:10818ec05b179039c6660f4d8e74b303f0db2858bbad2b18e24992ea22d54cd6
+    image: rustdesk/rustdesk-server:latest
     command: hbbs
     volumes:
       - ./data:/root
@@ -11,8 +13,10 @@ services:
     restart: unless-stopped
 
   hbbr:
+    mem_limit: 128m
+    cpus: 0.5
     container_name: hbbr
-    image: rustdesk/rustdesk-server@sha256:10818ec05b179039c6660f4d8e74b303f0db2858bbad2b18e24992ea22d54cd6
+    image: rustdesk/rustdesk-server:latest
     command: hbbr
     volumes:
       - ./data:/root

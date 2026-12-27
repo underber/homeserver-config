@@ -1,13 +1,13 @@
 services:
   syncthing:
+    mem_limit: 512m
+    cpus: 1.0
     image: syncthing/syncthing@sha256:37c0e031d9f5559dfa416f0f9157509277d97a24abd0ad27590bd92a91616ecc
     container_name: syncthing
     ports:
       - "127.0.0.1:8384:8384"
-      - "172.16.0.138:22000:22000"
-      - "100.95.246.59:22000:22000"
-      - "172.16.0.138:21027:21027/udp"
-      - "100.95.246.59:21027:21027/udp"
+      - "22000:22000"
+      - "21027:21027/udp"
     volumes:
       - ./data:/var/syncthing
     restart: unless-stopped

@@ -20,23 +20,34 @@ def stamp(v):
     try:return datetime.fromtimestamp(float(v),JST).strftime('%Y-%m-%d %H:%M:%S JST')
     except:return ''
 def safe(s): return re.sub(r'[\\/:*?"<>|\x00-\x1f]','＿',s).strip()[:90] or '無題'
-def latest_export():
+def load_marker():
+    marker=DEST/'source.json'
+    if marker.exists() and DB.exists():
+        try: return json.loads(marker.read_text())
+        except (OSError,ValueError): return None
+    return None
+def latest_export(marker=None):
+    # Only open ZIPs newer than the already-indexed export; older ones
+    # were checked in previous runs, so hourly runs stay cheap.
+    floor=marker.get('mtime_ns',0) if marker else 0
     candidates=[]
     if SOURCE.exists():
         for p in SOURCE.rglob('*.zip'):
             try:
+                if p.stat().st_mtime_ns<=floor: continue
                 with zipfile.ZipFile(p) as z:
                     if any(n.startswith('conversations') and n.endswith('.json') for n in z.namelist()): candidates.append(p)
             except (OSError,zipfile.BadZipFile): pass
     return max(candidates,key=lambda p:p.stat().st_mtime) if candidates else None
 def main():
-    src=latest_export()
-    if not src:
-        print('ChatGPT export ZIP not found; keeping the current index')
-        return
     DEST.mkdir(parents=True,exist_ok=True); marker=DEST/'source.json'
+    known=load_marker()
+    src=latest_export(known)
+    if not src:
+        print('No newer ChatGPT export ZIP; keeping the current index' if known else 'ChatGPT export ZIP not found; keeping the current index')
+        return
     sig={'path':str(src),'size':src.stat().st_size,'mtime_ns':src.stat().st_mtime_ns}
-    if marker.exists() and DB.exists() and json.loads(marker.read_text())==sig: return
+    if known==sig: return
     conversations=[]
     with zipfile.ZipFile(src) as z:
         for name in sorted(n for n in z.namelist() if n.startswith('conversations') and n.endswith('.json')): conversations.extend(json.loads(z.read(name)))

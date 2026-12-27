@@ -5,7 +5,7 @@ STATE_DIR=/var/lib/homeserver-healthcheck
 STATE_FILE="$STATE_DIR/state"
 NEXTCLOUD_CONTAINER=${NEXTCLOUD_CONTAINER:-nextcloud-app-1}
 NEXTCLOUD_USER=${NEXTCLOUD_USER:-volkh}
-SERVICES=(nextcloud-app-1 nextcloud-db-1 jellyfin navidrome komga kavita vaultwarden syncthing portainer)
+SERVICES=(nextcloud-app-1 nextcloud-db-1 jellyfin navidrome komga kavita vaultwarden syncthing portainer uptime-kuma ntfy diun)
 SYSTEM_SERVICES=(AdGuardHome.service caddy.service tailscaled.service media-sort.service wav2flac.service music-classify.service media-library-watch.service manga-zip2cbz.service)
 
 install -d -m 0750 "$STATE_DIR"
@@ -33,6 +33,9 @@ media_used=$(df -P /srv/media | awk 'NR==2 {gsub(/%/, "", $5); print $5}')
 if systemctl is-failed --quiet homeserver-backup.service; then
     problems+=("backup:failed")
 fi
+if systemctl is-failed --quiet logrotate.service; then
+    problems+=("logrotate:failed")
+fi
 
 if ((${#problems[@]})); then
     current="ERROR ${problems[*]}"
@@ -51,4 +54,16 @@ else
 fi
 if ! docker exec -u www-data "$NEXTCLOUD_CONTAINER" php occ notification:generate "$NEXTCLOUD_USER" "$message"; then
     printf 'warning: failed to send Nextcloud notification\n' >&2
+fi
+
+# ntfy push (topic kept in root-only env file)
+if [[ -r /etc/homeserver-healthcheck.env ]]; then
+    # shellcheck disable=SC1091
+    source /etc/homeserver-healthcheck.env
+    if [[ -n "${NTFY_TOPIC:-}" ]]; then
+        curl --silent --show-error --max-time 15 \
+            -H "Title: homeserver" \
+            -d "$message" "http://127.0.0.1:8089/$NTFY_TOPIC" >/dev/null \
+            || printf 'warning: failed to send ntfy notification\n' >&2
+    fi
 fi

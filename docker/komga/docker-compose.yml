@@ -1,5 +1,7 @@
 services:
   komga:
+    mem_limit: 2g
+    cpus: 2.0
     image: gotson/komga@sha256:dae630271561b642d47c9723803ec77900d1f0a803fbe6a42da69db5b21ebaeb
     container_name: komga
     user: "1000:1000"

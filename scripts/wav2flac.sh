@@ -14,7 +14,7 @@ wait_until_stable() {
 
     while [ -f "$file" ]; do
         new_size=$(stat -c%s "$file" 2>/dev/null || echo 0)
-        if [ "$new_size" -eq "$old_size" ]; then
+        if [ "$new_size" -eq "$old_size" ] && [ "$new_size" -gt 0 ]; then
             return 0
         fi
         old_size="$new_size"
@@ -45,7 +45,9 @@ process_all() {
         case "$EXT_LOWER" in
             wav)
                 OUT_FILE="$OUT_DIR/$NAME.flac"
-                if [ ! -f "$OUT_FILE" ] && [ -f "$FILE" ]; then
+                if [ -f "$OUT_FILE" ]; then
+                    echo "skip duplicate (dest exists): $REL_PATH"
+                elif [ -f "$FILE" ]; then
                     wait_until_stable "$FILE"
                     if [ -f "$FILE" ]; then
                         ffmpeg -nostdin -i "$FILE" -vn -map_metadata -1 -c:a flac -compression_level 8 "$OUT_FILE" -y 2>/dev/null && rm -f "$FILE"
@@ -55,7 +57,9 @@ process_all() {
                 ;;
             mp3|flac|m4a|aac|ogg|opus)
                 OUT_FILE="$OUT_DIR/$BASENAME"
-                if [ ! -f "$OUT_FILE" ] && [ -f "$FILE" ]; then
+                if [ -f "$OUT_FILE" ]; then
+                    echo "skip duplicate (dest exists): $REL_PATH"
+                elif [ -f "$FILE" ]; then
                     wait_until_stable "$FILE"
                     if [ -f "$FILE" ]; then
                         mv -n -- "$FILE" "$OUT_FILE"
@@ -65,7 +69,9 @@ process_all() {
                 ;;
             jpg|jpeg|png|webp|gif|bmp|mp4|m4v|mov)
                 OUT_FILE="$OUT_DIR/$BASENAME"
-                if [ ! -f "$OUT_FILE" ] && [ -f "$FILE" ]; then
+                if [ -f "$OUT_FILE" ]; then
+                    echo "skip duplicate (dest exists): $REL_PATH"
+                elif [ -f "$FILE" ]; then
                     wait_until_stable "$FILE"
                     if [ -f "$FILE" ]; then
                         mv -n -- "$FILE" "$OUT_FILE"

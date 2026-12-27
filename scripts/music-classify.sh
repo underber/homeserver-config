@@ -69,7 +69,7 @@ classify_one() {
   if find "$path" -type f 2>/dev/null | grep -Eiq '\.(mp3|flac|m4a|aac|ogg|wav)$'; then
     move_safely "$path" "$LIBRARY"
     if [[ "$BEET_IMPORT_ENABLED" == true ]] && command -v beet >/dev/null 2>&1; then
-      beet import "$MOVED_TO" >/dev/null 2>>"$BEET_LOG" ||
+      beet import -q "$MOVED_TO" </dev/null >/dev/null 2>>"$BEET_LOG" ||
         echo "$(date '+%F %T') warning: beets import failed: $MOVED_TO" >> "$LOG"
     fi
     return 0
@@ -90,6 +90,13 @@ inotifywait -mr -e close_write,moved_to,create --format '%w%f' "$WATCH" | while 
   # 直下の項目だけ対象
   parent="$(dirname "$item")"
   if [ "$parent" = "$WATCH" ]; then
-    classify_one "$item"
+    # wait until size is stable (copy finished) before classifying
+    prev=-1
+    while [ -e "$item" ]; do
+      cur=$(du -sb "$item" 2>/dev/null | cut -f1)
+      [ "$cur" = "$prev" ] && break
+      prev="$cur"; sleep 3
+    done
+    [ -e "$item" ] && classify_one "$item"
   fi
 done

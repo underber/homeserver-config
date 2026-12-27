@@ -1,0 +1,7 @@
+[Unit]
+Description=Reconnect Wi-Fi if the gateway stops answering
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/scripts/wifi-watchdog.sh

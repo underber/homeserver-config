@@ -20,6 +20,9 @@ SERVICES = [
     ('Syncthing', 'syncthing', 'https://sync.ts'),
     ('Portainer', 'portainer', 'https://portainer.ts'),
     ('SearXNG', 'searxng', 'https://searxng.ts'),
+    ('Firefly III', 'firefly_app', 'https://firefly.ts'),
+    ('Firefly Importer', 'firefly_importer', 'https://firefly-importer.ts'),
+    ('家計簿カレンダー', 'kakeibo_calendar', 'https://kakeibo.ts'),
 ]
 
 def run(*cmd):

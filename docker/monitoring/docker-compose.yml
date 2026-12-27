@@ -1,0 +1,50 @@
+services:
+  uptime-kuma:
+    mem_limit: 512m
+    cpus: 1.0
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3002:3001"
+    volumes:
+      - ./kuma-data:/app/data
+
+  ntfy:
+    mem_limit: 256m
+    cpus: 1.0
+    image: binwiederhier/ntfy:latest
+    container_name: ntfy
+    restart: unless-stopped
+    command: serve
+    environment:
+      - NTFY_CACHE_FILE=/var/cache/ntfy/cache.db
+      - NTFY_ATTACHMENT_CACHE_DIR=/var/cache/ntfy/attachments
+      - NTFY_BEHIND_PROXY=true
+      - NTFY_BASE_URL=https://ntfy.tail90daba.ts.net
+    ports:
+      - "127.0.0.1:8089:80"
+    volumes:
+      - ./ntfy-cache:/var/cache/ntfy
+      - ./ntfy-etc:/etc/ntfy
+
+  diun:
+    mem_limit: 256m
+    cpus: 1.0
+    image: crazymax/diun:latest
+    container_name: diun
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Tokyo
+      - DIUN_WATCH_WORKERS=4
+      - DIUN_WATCH_SCHEDULE=0 9 * * *
+      - DIUN_WATCH_FIRSTCHECKNOTIF=true
+      - DIUN_PROVIDERS_DOCKER=true
+      - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
+      - DIUN_NOTIF_NTFY_ENDPOINT=http://ntfy
+      - DIUN_NOTIF_NTFY_TOPIC=homeserver-alerts-729b1c88
+    volumes:
+      - ./diun-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - ntfy

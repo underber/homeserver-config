@@ -27,6 +27,15 @@
 		freshrss {
 			tags tag:caddy
 		}
+		firefly {
+			tags tag:caddy
+		}
+		firefly-importer {
+			tags tag:caddy
+		}
+		kakeibo {
+			tags tag:caddy
+		}
 		jellyfin {
 			tags tag:caddy
 		}
@@ -51,6 +60,15 @@
 		vault {
 			tags tag:caddy
 		}
+		kuma {
+			tags tag:caddy
+		}
+		ntfy {
+			tags tag:caddy
+		}
+		omniroute {
+			tags tag:caddy
+		}
 	}
 }
 
@@ -66,6 +84,18 @@ cloud.ts:80 {
 
 freshrss.ts:80 {
 	reverse_proxy 127.0.0.1:8085
+}
+
+firefly.ts:80 {
+	reverse_proxy 127.0.0.1:8086
+}
+
+firefly-importer.ts:80 {
+	reverse_proxy 127.0.0.1:8087
+}
+
+kakeibo.ts:80 {
+	reverse_proxy 127.0.0.1:8088
 }
 
 glances.ts:80 {
@@ -162,6 +192,30 @@ vault.ts:80 {
 		get_certificate tailscale
 	}
 	reverse_proxy 127.0.0.1:8085
+}
+
+:443 {
+	bind tailscale/firefly
+	tls {
+		get_certificate tailscale
+	}
+	reverse_proxy 127.0.0.1:8086
+}
+
+:443 {
+	bind tailscale/firefly-importer
+	tls {
+		get_certificate tailscale
+	}
+	reverse_proxy 127.0.0.1:8087
+}
+
+:443 {
+	bind tailscale/kakeibo
+	tls {
+		get_certificate tailscale
+	}
+	reverse_proxy 127.0.0.1:8088
 }
 
 :443 {
@@ -292,4 +346,40 @@ vault.ts:80 {
 	handle {
 		reverse_proxy 127.0.0.1:5000
 	}
+}
+
+kuma.ts:80 {
+	reverse_proxy 127.0.0.1:3002
+}
+
+ntfy.ts:80 {
+	reverse_proxy 127.0.0.1:8089
+}
+
+:443 {
+	bind tailscale/kuma
+	tls {
+		get_certificate tailscale
+	}
+	reverse_proxy 127.0.0.1:3002
+}
+
+:443 {
+	bind tailscale/ntfy
+	tls {
+		get_certificate tailscale
+	}
+	reverse_proxy 127.0.0.1:8089
+}
+
+omniroute.ts:80 {
+	reverse_proxy 127.0.0.1:20128
+}
+
+:443 {
+	bind tailscale/omniroute
+	tls {
+		get_certificate tailscale
+	}
+	reverse_proxy 127.0.0.1:20128
 }

@@ -100,5 +100,23 @@
     "url": "https://volkh-thinkstation-p320-tiny.tail90daba.ts.net:9091/",
     "iconMode": "auto",
     "icon": ""
+  },
+  {
+    "name": "Firefly III",
+    "url": "https://volkh-thinkstation-p320-tiny.tail90daba.ts.net:8086/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Firefly Importer",
+    "url": "https://volkh-thinkstation-p320-tiny.tail90daba.ts.net:8087/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "家計簿カレンダー",
+    "url": "https://volkh-thinkstation-p320-tiny.tail90daba.ts.net:8088/",
+    "iconMode": "auto",
+    "icon": ""
   }
 ]

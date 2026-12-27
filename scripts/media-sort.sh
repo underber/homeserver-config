@@ -90,6 +90,6 @@ done
 
 [[ "${MEDIA_SORT_ONESHOT:-0}" == 1 ]] && exit 0
 
-inotifywait -mr -e close_write,create,moved_to --format '%w%f' "$WATCH" | while IFS= read -r f; do
+inotifywait -mr -e close_write,moved_to --format '%w%f' "$WATCH" | while IFS= read -r f; do
   move_one "$f" || echo "$(date '+%F %T') error: $f" >> "$LOG"
 done

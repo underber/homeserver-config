@@ -44,6 +44,9 @@ sync_dir() {
         --exclude='media/' \
         --exclude='downloads/' \
         --exclude='cache/' \
+        --exclude='.backup-*/' \
+        --exclude='__pycache__/' \
+        --exclude='*.wants/' \
         "${extra_excludes[@]+"${extra_excludes[@]}"}" \
         "$src/" "$dst/"
     ok "$src/"
@@ -62,7 +65,7 @@ for svc in /srv/docker/*/; do
         fi
     done
     # Also capture build/config files that live alongside the compose file
-    for f in Dockerfile .dockerignore Caddyfile; do
+    for f in Dockerfile .dockerignore Caddyfile requirements.txt; do
         if [[ -f "$svc$f" ]]; then
             dst="$REPO/docker/$name/$f"
             mkdir -p "$(dirname "$dst")"
@@ -87,13 +90,29 @@ if [[ -d /etc/systemd/system ]]; then
            wav2flac.service homeserver-backup.service homeserver-backup.timer
            chatgpt-archive.service chatgpt-archive.timer
            homeserver-healthcheck.service homeserver-healthcheck.timer
-           duckdns-update.service duckdns-update.timer)
+           duckdns-update.service duckdns-update.timer
+           kakeibo-firefly-import.service kakeibo-firefly-import.timer
+           homeserver-backup-media.service homeserver-backup-media.timer
+           healthchecks-ping.service healthchecks-ping.timer
+           smart-check.service smart-check.timer
+           wifi-watchdog.service wifi-watchdog.timer)
     for unit in "${units[@]}"; do
         sync_file "/etc/systemd/system/$unit" "$REPO/systemd/system/$unit"
+    done
+    # Drop-in overrides (e.g. RestartSec, caddy-tailscale ExecStart)
+    for unit in "${units[@]}" caddy.service; do
+        if [[ -d "/etc/systemd/system/$unit.d" ]]; then
+            mkdir -p "$REPO/systemd/system/$unit.d"
+            rsync -a --delete "/etc/systemd/system/$unit.d/" "$REPO/systemd/system/$unit.d/"
+            ok "/etc/systemd/system/$unit.d/"
+        fi
     done
 else
     skip "/etc/systemd/system/ (not found)"
 fi
+
+echo "==> Syncing web/start  (/srv/www/start/ -> web/start/)"
+sync_dir /srv/www/start "$REPO/web/start"
 
 echo "==> Syncing scripts  (/srv/scripts/ -> scripts/)"
 sync_dir /srv/scripts "$REPO/scripts"

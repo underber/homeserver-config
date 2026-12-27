@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly backup of media library and VirtualBox VMs with restic
+After=network.target home-volkh-srv-media.mount
+BindsTo=home-volkh-srv-media.mount
+
+[Service]
+Type=oneshot
+ExecStart=/srv/scripts/homeserver-backup-media.sh
+Nice=10
+IOSchedulingClass=idle

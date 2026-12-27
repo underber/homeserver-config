@@ -1,5 +1,7 @@
 services:
   authelia:
+    mem_limit: 256m
+    cpus: 1.0
     image: authelia/authelia@sha256:d23ee3c721d465b4749cc58541cda4aebe5aa6f19d7b5ce0afebb44ebee69591
     container_name: authelia
     restart: unless-stopped

@@ -1,0 +1,7 @@
+[Unit]
+Description=Weekly SMART disk health check
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/scripts/smart-check.sh

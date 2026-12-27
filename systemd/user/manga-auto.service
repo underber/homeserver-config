@@ -1,0 +1,16 @@
+[Unit]
+Description=Classify and enhance manga uploaded through Nextcloud
+[Service]
+Type=oneshot
+ExecStart=/home/volkh/.local/opt/manga-tools/venv-py314/bin/python /home/volkh/.local/opt/manga-tools/automation/worker.py
+ExecStartPost=-/usr/bin/docker exec -u www-data nextcloud-app-1 php occ files:scan --path=volkh/files/media/manga-auto --quiet
+Nice=15
+IOSchedulingClass=idle
+Environment=OMP_NUM_THREADS=2
+Environment=OPENBLAS_NUM_THREADS=2
+MemoryMax=4G
+CPUQuota=150%
+TimeoutStartSec=infinity
+UMask=0007
+[Install]
+WantedBy=default.target

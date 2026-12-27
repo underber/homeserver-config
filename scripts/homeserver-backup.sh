@@ -36,7 +36,8 @@ docker cp portainer:/data/. "$STAGE/portainer-data/"
 
 restic backup \
     /srv/docker /srv/scripts /etc/caddy /etc/systemd/system \
-    /var/lib/docker/volumes/nextcloud_nextcloud_data/_data "$STAGE" \
+    /var/lib/docker/volumes/nextcloud_nextcloud_data/_data \
+    /var/lib/docker/volumes/omniroute-data/_data "$STAGE" \
     --one-file-system \
     --exclude='**/cache/**' \
     --exclude='**/*.log'

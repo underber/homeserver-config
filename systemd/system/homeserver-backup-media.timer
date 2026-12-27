@@ -1,0 +1,10 @@
+[Unit]
+Description=Run weekly media/VM backup on Sunday early morning
+
+[Timer]
+OnCalendar=Sun 04:30
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

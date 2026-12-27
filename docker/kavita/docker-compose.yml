@@ -1,6 +1,8 @@
 services:
   kavita:
-    image: jvmilazz0/kavita@sha256:1f2acae7466d022f037ea09f7989eb7c487f916b881174c7a6de33dbfa8acb39
+    mem_limit: 1536m
+    cpus: 2.0
+    image: jvmilazz0/kavita@sha256:ca6af7a18d7124d014702983c2364e485294f808c1552e9555f2595b7cda7982
     container_name: kavita
     user: "1000:1000"
     ports:

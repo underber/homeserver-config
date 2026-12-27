@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily kakeibo-calendar to Firefly III import
+
+[Timer]
+OnCalendar=*-*-* 06:10:00
+RandomizedDelaySec=10m
+Persistent=true
+Unit=kakeibo-firefly-import.service
+
+[Install]
+WantedBy=timers.target

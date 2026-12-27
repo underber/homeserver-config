@@ -35,16 +35,24 @@ find "$LIBRARY" -mindepth 1 -maxdepth 1 -type d -print0 |
     while IFS= read -r -d '' dir; do
         newest=$(find "$dir" -type f -name '*.cbz' -printf '%T@\n' |
                  sort -nr | head -1)
-        [[ -n "$newest" ]] && touch -d "@${newest%.*}" "$dir"
+        if [[ -n "$newest" ]]; then
+            touch -d "@${newest%.*}" "$dir" || echo "WARN: cannot set mtime on $dir" >&2
+        fi
     done
 
 # Tell Nextcloud to refresh its DB so the new mtimes/symlinks are visible.
 docker exec -u www-data nextcloud-app-1 \
     php occ files:scan --path='volkh/files/media/manga' --quiet \
-    >/dev/null 2>&1 || true
+    >/dev/null || echo "WARN: occ files:scan failed" >&2
 
 # files:scan only updates storage_mtime, but the Web UI sorts by mtime.
 # Force them in sync for the manga library.
-docker exec nextcloud-db-1 psql -U nextcloud -d nextcloud -c \
-    "UPDATE oc_filecache SET mtime = storage_mtime WHERE storage = 4 AND path LIKE 'manga/library/%' AND mtime != storage_mtime;" \
-    >/dev/null 2>&1 || true
+storage_id=$(docker exec nextcloud-db-1 psql -U nextcloud -d nextcloud -t -A -c \
+    "SELECT numeric_id FROM oc_storages WHERE id = 'local::/mnt/media/';" 2>/dev/null || true)
+if [[ "$storage_id" =~ ^[0-9]+$ ]]; then
+    docker exec nextcloud-db-1 psql -U nextcloud -d nextcloud -v ON_ERROR_STOP=1 -c \
+        "UPDATE oc_filecache SET mtime = storage_mtime WHERE storage = $storage_id AND path LIKE 'manga/library/%' AND mtime != storage_mtime;" \
+        >/dev/null || echo "WARN: mtime sync UPDATE failed" >&2
+else
+    echo "WARN: could not resolve Nextcloud storage id for /mnt/media" >&2
+fi
