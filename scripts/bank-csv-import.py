@@ -98,7 +98,7 @@ def process(src):
         archive(src, "failed")
         log(f"{src.name}: unknown account, moved to failed")
         notify(f"銀行CSVの口座を判定できませんでした: {src.name}\nファイル名に銀行名を入れて再投入してください")
-        return False
+        return True
     data = src.read_bytes()
     info = post_multipart("/api/csv/inspect", {}, src.name, data)
     mapping = info.get("mapping") or {}
@@ -106,7 +106,7 @@ def process(src):
         archive(src, "failed")
         log(f"{src.name}: inspect failed (rows={info.get('total_data_rows')}), moved to failed")
         notify(f"銀行CSVを読み取れませんでした: {src.name}")
-        return False
+        return True
     result = post_multipart("/api/csv/import", {"account_name": account, "deduplicate": "true"}, src.name, data)
     res = (result.get("results") or [{}])[0]
     inserted = res.get("inserted", res.get("inserted_count", "?"))
