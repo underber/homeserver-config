@@ -4,9 +4,11 @@ set -euo pipefail
 WATCH="${WATCH:-/srv/downloads}"
 MUSIC="${MUSIC:-/srv/incoming/music}"
 MANGA_IN="${MANGA_IN:-/srv/incoming/manga}"
+TEXT="${TEXT:-/srv/media/text}"
+BANK_CSV="${BANK_CSV:-/srv/incoming/bank-csv}"
 LOG="${LOG:-/srv/media/media-sort.log}"
 
-mkdir -p "$WATCH" "$MUSIC" "$MANGA_IN"
+mkdir -p "$WATCH" "$MUSIC" "$MANGA_IN" "$TEXT" "$BANK_CSV"
 
 wait_until_stable() {
   local file="$1"
@@ -58,6 +60,12 @@ move_one() {
       ;;
     zip|cbz)
       dest="$MANGA_IN/$name"
+      ;;
+    txt|md|markdown)
+      dest="$TEXT/$rel"
+      ;;
+    csv)
+      dest="$BANK_CSV/$name"
       ;;
     *)
       echo "$(date '+%F %T') skip: $name" >> "$LOG"

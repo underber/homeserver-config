@@ -95,7 +95,8 @@ if [[ -d /etc/systemd/system ]]; then
            homeserver-backup-media.service homeserver-backup-media.timer
            healthchecks-ping.service healthchecks-ping.timer
            smart-check.service smart-check.timer
-           wifi-watchdog.service wifi-watchdog.timer)
+           wifi-watchdog.service wifi-watchdog.timer
+           bank-csv-import.service bank-csv-import.path)
     for unit in "${units[@]}"; do
         sync_file "/etc/systemd/system/$unit" "$REPO/systemd/system/$unit"
     done

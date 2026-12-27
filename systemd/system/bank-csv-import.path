@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch bank CSV queue from Downloads
+
+[Path]
+DirectoryNotEmpty=/srv/incoming/bank-csv
+Unit=bank-csv-import.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Import bank CSVs queued from Downloads into kakeibo-calendar
+After=network.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /srv/scripts/bank-csv-import.py
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/incoming/bank-csv /srv/data/bank-csv
