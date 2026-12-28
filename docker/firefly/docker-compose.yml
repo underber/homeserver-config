@@ -1,0 +1,86 @@
+services:
+  db:
+    mem_limit: 512m
+    cpus: 1.0
+    image: postgres:15
+    container_name: firefly_db
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-firefly} -d $${POSTGRES_DB:-firefly}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: &default-logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    mem_limit: 512m
+    cpus: 1.0
+    image: fireflyiii/core:latest
+    container_name: firefly_app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8086:8080"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data/upload:/var/www/html/storage/upload
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    logging: *default-logging
+
+  importer:
+    mem_limit: 512m
+    cpus: 1.0
+    image: fireflyiii/data-importer:latest
+    container_name: firefly_importer
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8087:8080"
+    env_file:
+      - path: .importer.env
+        required: false
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: *default-logging
+
+  cron:
+    mem_limit: 128m
+    cpus: 0.5
+    image: alpine:3.20
+    container_name: firefly_cron
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache tzdata >/dev/null &&
+        cp "/usr/share/zoneinfo/$${TZ:-Asia/Tokyo}" /etc/localtime &&
+        printf '0 3 * * * wget -qO- "http://app:8080/api/v1/cron/%s" >/dev/null\n' "$$STATIC_CRON_TOKEN" | crontab - &&
+        exec crond -f -L /dev/stdout
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: *default-logging

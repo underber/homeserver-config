@@ -1,0 +1,116 @@
+[
+  {
+    "name": "Nextcloud",
+    "url": "https://cloud.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Vaultwarden",
+    "url": "https://vault.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "家計簿カレンダー",
+    "url": "https://kakeibo.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Firefly III",
+    "url": "https://firefly.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Firefly Importer",
+    "url": "https://firefly-importer.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Jellyfin",
+    "url": "https://jellyfin.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Navidrome",
+    "url": "https://navidrome.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Kavita",
+    "url": "https://kavita.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Audiobookshelf",
+    "url": "https://audiobookshelf.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "FreshRSS",
+    "url": "https://freshrss.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "SearXNG",
+    "url": "https://searxng.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Homepage",
+    "url": "https://home.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "AdGuard Home",
+    "url": "https://adguard.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Portainer",
+    "url": "https://portainer.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Glances",
+    "url": "https://glances.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Syncthing",
+    "url": "https://sync.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "Uptime Kuma",
+    "url": "https://kuma.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "ntfy",
+    "url": "https://ntfy.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  },
+  {
+    "name": "OmniRoute",
+    "url": "https://omniroute.tail90daba.ts.net/",
+    "iconMode": "auto",
+    "icon": ""
+  }
+]

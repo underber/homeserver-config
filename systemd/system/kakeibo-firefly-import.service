@@ -1,0 +1,14 @@
+[Unit]
+Description=Import kakeibo-calendar transactions into Firefly III
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /srv/scripts/kakeibo-firefly-import.py
+Nice=10
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/docker/firefly
+NoNewPrivileges=yes

@@ -4,9 +4,16 @@ After=home-volkh-srv-media.mount
 BindsTo=home-volkh-srv-media.mount
 
 [Service]
+Type=simple
 ExecStart=/bin/bash /srv/scripts/wav2flac.sh
 Restart=always
+RestartSec=3s
 User=volkh
+Group=www-data
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ReadWritePaths=/srv/media /srv/incoming /home/volkh/.config/beets
 
 [Install]
 WantedBy=multi-user.target home-volkh-srv-media.mount

@@ -1,0 +1,22 @@
+services:
+  omniroute:
+    mem_limit: 2g
+    cpus: 2.0
+    image: cheaperinference/omniroute:latest
+    container_name: omniroute
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:20128:20128"
+    environment:
+      - NODE_ENV=production
+      - PORT=20128
+      - DATA_DIR=/app/data
+      - APP_BIND_HOST=127.0.0.1
+      - OMNIROUTE_MEMORY_MB=3072
+    env_file:
+      - .env
+    volumes:
+      - omniroute-data:/app/data
+volumes:
+  omniroute-data:
+    external: true

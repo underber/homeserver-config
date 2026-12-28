@@ -1,5 +1,7 @@
 services:
   hbbs:
+    mem_limit: 128m
+    cpus: 0.5
     container_name: hbbs
     image: rustdesk/rustdesk-server:latest
     command: hbbs
@@ -11,6 +13,8 @@ services:
     restart: unless-stopped
 
   hbbr:
+    mem_limit: 128m
+    cpus: 0.5
     container_name: hbbr
     image: rustdesk/rustdesk-server:latest
     command: hbbr

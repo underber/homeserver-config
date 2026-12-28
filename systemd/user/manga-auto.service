@@ -1,0 +1,15 @@
+[Unit]
+Description=Classify and enhance manga uploaded through Nextcloud
+[Service]
+Type=oneshot
+ExecStart=/home/volkh/.local/opt/manga-tools/automation/run.sh
+Nice=15
+IOSchedulingClass=idle
+Environment=OMP_NUM_THREADS=2
+Environment=OPENBLAS_NUM_THREADS=2
+MemoryMax=4G
+CPUQuota=150%
+TimeoutStartSec=infinity
+UMask=0007
+[Install]
+WantedBy=default.target

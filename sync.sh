@@ -44,6 +44,9 @@ sync_dir() {
         --exclude='media/' \
         --exclude='downloads/' \
         --exclude='cache/' \
+        --exclude='.backup-*/' \
+        --exclude='__pycache__/' \
+        --exclude='*.wants/' \
         "${extra_excludes[@]+"${extra_excludes[@]}"}" \
         "$src/" "$dst/"
     ok "$src/"
@@ -62,7 +65,7 @@ for svc in /srv/docker/*/; do
         fi
     done
     # Also capture build/config files that live alongside the compose file
-    for f in Dockerfile .dockerignore Caddyfile; do
+    for f in Dockerfile .dockerignore Caddyfile requirements.txt; do
         if [[ -f "$svc$f" ]]; then
             dst="$REPO/docker/$name/$f"
             mkdir -p "$(dirname "$dst")"
@@ -78,18 +81,39 @@ sync_file /etc/caddy/Caddyfile "$REPO/caddy/Caddyfile"
 echo "==> Syncing systemd user units  (~/.config/systemd/user/ -> systemd/user/)"
 sync_dir ~/.config/systemd/user "$REPO/systemd/user"
 
-echo "==> Syncing systemd system units  (/etc/systemd/system/ -> systemd/system/)"
+echo "==> Syncing selected systemd system units"
 if [[ -d /etc/systemd/system ]]; then
     mkdir -p "$REPO/systemd/system"
-    find /etc/systemd/system \
-        -maxdepth 1 \
-        \( -name '*.service' -o -name '*.timer' -o -name '*.mount' -o -name '*.socket' \) \
-        ! -type l \
-        -exec cp {} "$REPO/systemd/system/" \;
-    ok "/etc/systemd/system/ (non-symlink units)"
+    units=(AdGuardHome.service manga-by-date.service manga-zip2cbz.service
+           media-sort.service music-classify.service media-library-watch.service
+           media-library-refresh.service start-api.service
+           wav2flac.service homeserver-backup.service homeserver-backup.timer
+           chatgpt-archive.service chatgpt-archive.timer
+           homeserver-healthcheck.service homeserver-healthcheck.timer
+           duckdns-update.service duckdns-update.timer
+           kakeibo-firefly-import.service kakeibo-firefly-import.timer
+           homeserver-backup-media.service homeserver-backup-media.timer
+           healthchecks-ping.service healthchecks-ping.timer
+           smart-check.service smart-check.timer
+           wifi-watchdog.service wifi-watchdog.timer
+           bank-csv-import.service bank-csv-import.path)
+    for unit in "${units[@]}"; do
+        sync_file "/etc/systemd/system/$unit" "$REPO/systemd/system/$unit"
+    done
+    # Drop-in overrides (e.g. RestartSec, caddy-tailscale ExecStart)
+    for unit in "${units[@]}" caddy.service; do
+        if [[ -d "/etc/systemd/system/$unit.d" ]]; then
+            mkdir -p "$REPO/systemd/system/$unit.d"
+            rsync -a --delete "/etc/systemd/system/$unit.d/" "$REPO/systemd/system/$unit.d/"
+            ok "/etc/systemd/system/$unit.d/"
+        fi
+    done
 else
     skip "/etc/systemd/system/ (not found)"
 fi
+
+echo "==> Syncing web/start  (/srv/www/start/ -> web/start/)"
+sync_dir /srv/www/start "$REPO/web/start"
 
 echo "==> Syncing scripts  (/srv/scripts/ -> scripts/)"
 sync_dir /srv/scripts "$REPO/scripts"
