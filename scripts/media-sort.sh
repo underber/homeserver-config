@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-WATCH="${WATCH:-/srv/downloads}"
+WATCH="${WATCH:-/srv/inbox}"
 MUSIC="${MUSIC:-/srv/incoming/music}"
 MANGA_IN="${MANGA_IN:-/srv/incoming/manga}"
 TEXT="${TEXT:-/srv/media/text}"
