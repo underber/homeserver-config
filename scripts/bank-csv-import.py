@@ -6,6 +6,9 @@ the file goes to failed/ and a notification is sent, so the user can rename
 it (e.g. ドコモ銀行_2026-12.csv) and drop it again.
 Logs counts only, never transaction contents.
 """
+import collections
+import csv
+import io
 import json
 import re
 import shutil
@@ -92,7 +95,57 @@ def archive(src, subdir):
     shutil.move(str(src), str(dest))
     return dest
 
-def process(src):
+
+def read_rows(data):
+    for enc in ("utf-8-sig", "cp932"):
+        try:
+            text = data.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        return None, None
+    rows = list(csv.DictReader(io.StringIO(text)))
+    return (rows[0].keys() if rows else []), rows
+
+def is_card_csv(data):
+    headers, rows = read_rows(data)
+    return bool(headers) and "お取引日" in headers and "お取引金額" in headers
+
+def merge_card_into_bank(bank_data, card_data):
+    """Replace generic debit descriptions in bank rows with card merchant names."""
+    _, card_rows = read_rows(card_data)
+    headers, bank_rows = read_rows(bank_data)
+    if not headers or "日付" not in headers or "出金金額(円)" not in headers:
+        return None
+    card = collections.defaultdict(list)
+    for r in card_rows:
+        try:
+            amt = int(float(r["お取引金額"]))
+        except (TypeError, ValueError):
+            continue
+        card[(r["お取引日"], amt)].append(r["お取引内容"])
+    out = []
+    for r in bank_rows:
+        desc = r.get("内容", "")
+        raw = (r.get("出金金額(円)") or "").replace(",", "")
+        if raw:
+            try:
+                key = (r["日付"], int(raw))
+            except ValueError:
+                key = None
+            if key and card.get(key):
+                desc = card[key].pop(0)
+        out.append({"日付": r["日付"], "内容": desc,
+                    "出金金額(円)": r.get("出金金額(円)", ""),
+                    "入金金額(円)": r.get("入金金額(円)", "")})
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=["日付", "内容", "出金金額(円)", "入金金額(円)"])
+    w.writeheader()
+    w.writerows(out)
+    return buf.getvalue().encode("utf-8-sig")
+
+def process(src, card_src=None):
     account = account_for(src.name)
     if account is None:
         archive(src, "failed")
@@ -100,6 +153,11 @@ def process(src):
         notify(f"銀行CSVの口座を判定できませんでした: {src.name}\nファイル名に銀行名を入れて再投入してください")
         return True
     data = src.read_bytes()
+    if card_src is not None:
+        merged = merge_card_into_bank(data, card_src.read_bytes())
+        if merged is not None:
+            data = merged
+            log(f"{src.name}: merged card details from {card_src.name}")
     info = post_multipart("/api/csv/inspect", {}, src.name, data)
     mapping = info.get("mapping") or {}
     if mapping.get("date_col") is None or info.get("total_data_rows", 0) == 0:
@@ -112,6 +170,8 @@ def process(src):
     inserted = res.get("inserted", res.get("inserted_count", "?"))
     skipped = res.get("skipped_count", res.get("skipped", "?"))
     archive(src, "processed")
+    if card_src is not None:
+        archive(card_src, "processed")
     log(f"{src.name}: account={account} inserted={inserted} skipped={skipped}")
     notify(f"{account}の明細を取り込みました: 新規{inserted}件 / 重複除外{skipped}件")
     return True
@@ -123,9 +183,15 @@ def main():
         log("queue empty")
         return 0
     failures = 0
-    for src in files:
+    card_files = [p for p in files if is_card_csv(p.read_bytes())]
+    bank_files = [p for p in files if p not in card_files]
+    if card_files and not bank_files:
+        log("card CSV waiting for bank CSV, leaving in queue")
+        return 0
+    for src in bank_files:
+        card_src = card_files.pop(0) if card_files else None
         try:
-            if not process(src):
+            if not process(src, card_src):
                 failures += 1
         except Exception as exc:
             failures += 1
